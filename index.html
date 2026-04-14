@@ -22,10 +22,17 @@
     <div class="max-w-md w-full card p-6 md:p-8">
         <header class="text-center mb-8">
             <h1 class="text-2xl font-extrabold text-gray-900 tracking-tight">Calculadora de Local</h1>
-            <p class="text-gray-500 text-sm mt-1">Calcula y comparte tus márgenes</p>
+            <p class="text-gray-500 text-sm mt-1">Calcula el 30% con redondeo a la centena</p>
         </header>
 
         <div class="space-y-5">
+            <!-- Input Nombre del Producto (Opcional) -->
+            <div>
+                <label for="productName" class="block text-sm font-semibold text-gray-700 mb-1.5">Nombre del Producto (Opcional)</label>
+                <input type="text" id="productName" placeholder="Ej: Pantalón Mezclilla" 
+                    class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all text-lg">
+            </div>
+
             <!-- Input Costo de Compra -->
             <div>
                 <label for="costPrice" class="block text-sm font-semibold text-gray-700 mb-1.5">Costo de Compra ($)</label>
@@ -34,37 +41,19 @@
                     step="0.01">
             </div>
 
-            <!-- Input Porcentaje Personalizado -->
-            <div>
-                <label for="customMargin" class="block text-sm font-semibold text-gray-700 mb-1.5">Margen Personalizado (%)</label>
-                <input type="number" id="customMargin" placeholder="Ej: 50" 
-                    class="w-full p-3.5 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white outline-none transition-all text-lg">
-            </div>
-
             <div class="py-2">
                 <hr class="border-gray-100">
             </div>
 
             <!-- Resultados -->
             <div class="grid gap-4">
-                <div class="p-4 bg-blue-50 rounded-xl border border-blue-100">
-                    <span class="block text-[10px] font-bold text-blue-500 uppercase tracking-widest mb-1">Margen Estándar (30%)</span>
-                    <div class="flex justify-between items-center">
-                        <span id="result30" class="text-xl font-bold text-blue-900">$0.00</span>
-                        <div class="text-right">
-                            <span class="block text-[10px] text-blue-400 font-medium">REDONDEADO</span>
-                            <span id="rounded30" class="text-lg font-black text-blue-600">$0</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100">
-                    <span class="block text-[10px] font-bold text-emerald-500 uppercase tracking-widest mb-1">Margen Personalizado</span>
-                    <div class="flex justify-between items-center">
-                        <span id="resultCustom" class="text-xl font-bold text-emerald-900">$0.00</span>
-                        <div class="text-right">
-                            <span class="block text-[10px] text-emerald-400 font-medium">REDONDEADO</span>
-                            <span id="roundedCustom" class="text-lg font-black text-emerald-600">$0</span>
+                <div class="p-6 bg-blue-50 rounded-xl border border-blue-100">
+                    <span class="block text-xs font-bold text-blue-500 uppercase tracking-widest mb-2 text-center">Precio de Venta (30% Ganancia)</span>
+                    <div class="flex flex-col items-center justify-center space-y-2">
+                        <span id="result30" class="text-3xl font-bold text-blue-900">$0.00</span>
+                        <div class="bg-blue-600 px-4 py-1 rounded-full text-center">
+                            <span class="text-[10px] text-blue-100 font-bold block leading-tight">REDONDEADO (CENTENA)</span>
+                            <span id="rounded30" class="text-lg font-black text-white">$0</span>
                         </div>
                     </div>
                 </div>
@@ -95,72 +84,62 @@
     </div>
 
     <script>
+        const nameInput = document.getElementById('productName');
         const costInput = document.getElementById('costPrice');
-        const marginInput = document.getElementById('customMargin');
         
         const result30 = document.getElementById('result30');
         const rounded30Disp = document.getElementById('rounded30');
-        
-        const resultCustom = document.getElementById('resultCustom');
-        const roundedCustomDisp = document.getElementById('roundedCustom');
 
         let data = {
+            name: '',
             cost: 0,
-            percent: 0,
             p30: 0,
-            p30R: 0,
-            pC: 0,
-            pCR: 0
+            p30R: 0
         };
 
         function calculate() {
+            data.name = nameInput.value.trim();
             data.cost = parseFloat(costInput.value) || 0;
-            data.percent = parseFloat(marginInput.value) || 0;
 
             // Cálculo 30%
             data.p30 = data.cost * 1.30;
-            data.p30R = Math.ceil(data.p30);
             
-            result30.innerText = `$${data.p30.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            // Lógica de redondeo a la centena más cercana
+            // Ejemplo: 1928 -> 1900 | 1980 -> 2000
+            data.p30R = Math.round(data.p30 / 100) * 100;
+            
+            result30.innerText = `$${data.p30.toLocaleString('es-CL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
             rounded30Disp.innerText = `$${data.p30R.toLocaleString('es-CL')}`;
-
-            // Cálculo Personalizado
-            data.pC = data.cost * (1 + (data.percent / 100));
-            data.pCR = Math.ceil(data.pC);
-
-            resultCustom.innerText = `$${data.pC.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-            roundedCustomDisp.innerText = `$${data.pCR.toLocaleString('es-CL')}`;
         }
 
-        function shareWhatsApp(nombre, telefono) {
+        function shareWhatsApp(nombreContacto, telefono) {
             if (data.cost <= 0) {
-                // Pequeño aviso visual si el costo está vacío
                 costInput.classList.add('ring-2', 'ring-red-300');
                 setTimeout(() => costInput.classList.remove('ring-2', 'ring-red-300'), 1000);
                 return;
             }
 
-            const mensaje = `Hola ${nombre}, envío los precios calculados:%0A%0A` +
+            const productoTxt = data.name ? `*Producto:* ${data.name}%0A` : '';
+
+            const mensaje = `Hola ${nombreContacto}, envío el precio calculado:%0A%0A` +
+                productoTxt +
                 `*Costo:* $${data.cost.toLocaleString('es-CL')}%0A` +
+                `*Margen:* 30%25%0A` +
                 `----------------------------%0A` +
-                `*Opción 30%:* $${data.p30.toFixed(2)}%0A` +
-                `*Redondeado:* $${data.p30R}%0A` +
-                `----------------------------%0A` +
-                `*Opción Personalizada (${data.percent}%):*%0A` +
-                `*Precio:* $${data.pC.toFixed(2)}%0A` +
-                `*Redondeado:* $${data.pCR}`;
+                `*Precio Exacto:* $${Math.round(data.p30).toLocaleString('es-CL')}%0A` +
+                `*Redondeado (Centena):* $${data.p30R.toLocaleString('es-CL')}`;
 
             window.open(`https://wa.me/${telefono}?text=${mensaje}`, '_blank');
         }
 
         function clearInputs() {
+            nameInput.value = '';
             costInput.value = '';
-            marginInput.value = '';
             calculate();
         }
 
         costInput.addEventListener('input', calculate);
-        marginInput.addEventListener('input', calculate);
+        nameInput.addEventListener('input', calculate);
     </script>
 </body>
 </html>
